@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  Show a shop's live open/closed status with your own design, using the JSON API.
+  Change SHOP below. Works on any website: the API allows every origin.
+  (Prefer no code? Use the image badge instead: see curl.md.)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Are we open?</title>
+<style>
+  body { font: 18px/1.5 system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+  #status { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 999px; border: 1px solid #ddd; }
+  #dot { width: 14px; height: 14px; border-radius: 50%; background: #999; }
+  .open #dot { background: #0e9f7e; }
+  .closed #dot { background: #d6283e; }
+</style>
+</head>
+<body>
+  <div id="status"><span id="dot"></span><span id="text">Checking…</span></div>
+<script>
+  const SHOP = "test-sign"; // your shop's short name (test-sign is the live demo)
+  const WORDS = { open: "Open now · Abierto", closed: "Closed now · Cerrado", unknown: "Not confirmed · Sin confirmar" };
+
+  async function check() {
+    try {
+      const r = await fetch(`https://live.openabierto.com/api/${SHOP}`, { cache: "no-store" });
+      const s = await r.json();
+      const box = document.getElementById("status");
+      box.className = s.state;
+      let text = WORDS[s.state] || WORDS.unknown;
+      if (s.since) text += " · since " + new Date(s.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      document.getElementById("text").textContent = text;
+    } catch (e) {
+      document.getElementById("text").textContent = WORDS.unknown;
+    }
+  }
+  check();
+  setInterval(check, 60000); // once a minute, please
+</script>
+</body>
+</html>

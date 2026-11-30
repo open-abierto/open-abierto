@@ -1,0 +1,34 @@
+# Home Assistant: report and read Open · Abierto status.
+# UNTESTED so far. If you try it, please open an issue saying whether it worked.
+#
+# Put your plug code in secrets.yaml, never in this file:
+#   open_abierto_hook: "https://live.openabierto.com/hook/YOUR-SHOP?k=YOUR-PLUG-CODE"
+
+# 1) Report: any switch or light that controls your OPEN sign.
+rest_command:
+  open_abierto_report:
+    url: !secret open_abierto_hook
+    method: POST
+    content_type: "application/x-www-form-urlencoded"
+    payload: "state={{ state }}"
+
+automation:
+  - alias: "Open · Abierto: report the OPEN sign"
+    trigger:
+      - platform: state
+        entity_id: switch.open_sign          # change to your sign's switch
+      - platform: time_pattern
+        minutes: "/5"                         # check in every 5 minutes
+    action:
+      - service: rest_command.open_abierto_report
+        data:
+          state: "{{ 'on' if is_state('switch.open_sign', 'on') else 'off' }}"
+
+# 2) Read: a sensor with your shop's (or any shop's) live status.
+sensor:
+  - platform: rest
+    name: "Open Abierto status"
+    resource: "https://live.openabierto.com/api/YOUR-SHOP"
+    scan_interval: 60
+    value_template: "{{ value_json.state }}"   # open | closed | unknown
+    json_attributes: [shop, since, source, stale, heard]
